@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HomeGenie | The Renovation OS</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;700&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+
+    <!-- Styles -->
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        h1, h2, h3, h4, h5, h6 { font-family: 'Playfair Display', serif; }
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+        
+        /* Custom Animations */
+        @keyframes shimmer {
+            0% { transform: translateX(-100%) translateY(-50%); }
+            100% { transform: translateX(100%) translateY(-50%); }
+        }
+        @keyframes shimmer_reverse {
+            0% { transform: translateX(100%) translateY(-50%); }
+            100% { transform: translateX(-100%) translateY(-50%); }
+        }
+    </style>
+
+    <!-- React & Libraries via ESM -->
+    <script type="importmap">
+        {
+            "imports": {
+                "react": "https://esm.sh/react@18.2.0",
+                "react-dom/client": "https://esm.sh/react-dom@18.2.0/client",
+                "lucide-react": "https://esm.sh/lucide-react@0.292.0"
+            }
+        }
+    </script>
+</head>
+<body class="bg-black text-neutral-200 antialiased selection:bg-amber-500/30 selection:text-amber-100">
+    <div id="root"></div>
+
+    <script type="module">
+        import React, { useState, useEffect, useRef } from 'react';
+        import { createRoot } from 'react-dom/client';
+        import { 
+            Briefcase, ArrowRight, Target, Zap, ShieldCheck, Database, Layers, Repeat, 
+            PieChart, BarChart3, Globe, CheckCircle2, XCircle, Cpu, Bot, Building2, 
+            Users, Store, TrendingUp, Key, Landmark, Hammer, Banknote, Truck, Wifi, 
+            Smartphone, Server, Link, Lock, CreditCard, LayoutGrid 
+        } from 'lucide-react';
+
+        // --- VISUAL ASSETS & COMPONENTS ---
+
+        // 1. Gold Standard Background Animation
+        const GoldNeuralBackground = () => {
+            const canvasRef = useRef(null);
+
+            useEffect(() => {
+                const canvas = canvasRef.current;
+                if (!canvas) return;
+                const ctx = canvas.getContext('2d');
+                if (!ctx) return;
+
+                let width = window.innerWidth;
+                let height = window.innerHeight;
+                canvas.width = width;
+                canvas.height = height;
+
+                const particles = [];
+                const particleCount = 40; 
+
+                for (let i = 0; i < particleCount; i++) {
+                    particles.push({
+                        x: Math.random() * width,
+                        y: Math.random() * height,
+                        vx: (Math.random() - 0.5) * 0.2,
+                        vy: (Math.random() - 0.5) * 0.2,
+                        size: Math.random() * 2 + 1,
+                    });
+                }
+
+                const animate = () => {
+                    ctx.clearRect(0, 0, width, height);
+                    const gradient = ctx.createLinearGradient(0, 0, 0, height);
+                    gradient.addColorStop(0, '#020202');
+                    gradient.addColorStop(1, '#0a0a0a');
+                    ctx.fillStyle = gradient;
+                    ctx.fillRect(0, 0, width, height);
+
+                    ctx.strokeStyle = 'rgba(217, 119, 6, 0.1)'; 
+                    ctx.lineWidth = 0.5;
+
+                    particles.forEach((p, i) => {
+                        p.x += p.vx;
+                        p.y += p.vy;
+                        if (p.x < 0 || p.x > width) p.vx *= -1;
+                        if (p.y < 0 || p.y > height) p.vy *= -1;
+                        
+                        ctx.fillStyle = `rgba(251, 191, 36, ${0.3 + (Math.random() * 0.2)})`;
+                        ctx.beginPath();
+                        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        for (let j = i + 1; j < particles.length; j++) {
+                            const p2 = particles[j];
+                            const dist = Math.sqrt((p.x - p2.x) ** 2 + (p.y - p2.y) ** 2);
+                            if (dist < 120) {
+                                ctx.beginPath();
+                                ctx.moveTo(p.x, p.y);
+                                ctx.lineTo(p2.x, p2.y);
+                                ctx.stroke();
+                            }
+                        }
+                    });
+                    requestAnimationFrame(animate);
+                };
+                animate();
+
+                const handleResize = () => {
+                    width = window.innerWidth;
+                    height = window.innerHeight;
+                    canvas.width = width;
+                    canvas.height = height;
+                };
+                window.addEventListener('resize', handleResize);
+                return () => window.removeEventListener('resize', handleResize);
+            }, []);
+
+            return React.createElement('canvas', { ref: canvasRef, className: "fixed top-0 left-0 w-full h-full -z-10" });
+        };
+
+        // 2. Premium Card
+        const PremiumCard = ({ children, className = "" }) => (
+            React.createElement('div', { className: `bg-neutral-900/40 backdrop-blur-md border border-amber-500/10 rounded-sm p-8 relative overflow-hidden group hover:border-amber-500/30 transition-all duration-500 ${className}` },
+                React.createElement('div', { className: "absolute top-0 right-0 w-16 h-16 bg-gradient-to-bl from-amber-500/5 to-transparent pointer-events-none" }),
+                children
+            )
+        );
+
+        // 3. Section Header
+        const MemoHeader = ({ title, subtitle }) => (
+            React.createElement('div', { className: "mb-12 border-l-2 border-amber-500 pl-6" },
+                React.createElement('h3', { className: "text-amber-500 font-serif italic text-sm tracking-wider mb-2 uppercase" }, title),
+                React.createElement('h2', { className: "text-3xl md:text-4xl font-light text-white tracking-tight leading-tight font-serif" }, subtitle)
+            )
+        );
+
+        // --- SECTIONS ---
+
+        // 1. Blueprint Header (Thesis)
+        const BlueprintHeader = () => (
+            React.createElement('section', { className: "min-h-[90vh] flex flex-col justify-center px-6 md:px-12 relative border-b border-white/5" },
+                React.createElement('div', { className: "max-w-4xl z-10" },
+                    React.createElement('div', { className: "flex flex-wrap gap-4 mb-8" },
+                        React.createElement('div', { className: "inline-flex items-center gap-3 px-4 py-2 bg-amber-950/20 border border-amber-500/30 text-amber-400 text-[10px] font-bold tracking-widest uppercase" },
+                            React.createElement(Briefcase, { size: 12 }), "Pre-Seed Strategic Blueprint"
+                        ),
+                        React.createElement('div', { className: "inline-flex items-center gap-3 px-4 py-2 bg-neutral-900 border border-neutral-800 text-neutral-400 text-[10px] font-bold tracking-widest uppercase" },
+                            React.createElement(Target, { size: 12 }), "Round Open: $1.5M"
+                        )
+                    ),
+                    React.createElement('h1', { className: "text-5xl md:text-7xl font-serif text-white mb-6 leading-[1.1]" },
+                        "HomeGenie: ", React.createElement('br'),
+                        React.createElement('span', { className: "text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-yellow-400 to-amber-600" }, "The Renovation OS.")
+                    ),
+                    React.createElement('p', { className: "text-xl text-neutral-400 max-w-2xl font-light leading-relaxed mb-12" },
+                        "From a renovation credit engine to a lifelong smart living hub. We finance the transformation and manage the asset's health."
+                    ),
+                    React.createElement('div', { className: "grid grid-cols-2 md:grid-cols-4 gap-6 border-t border-amber-500/20 pt-8" },
+                        React.createElement('div', null,
+                            React.createElement('div', { className: "text-2xl text-white font-serif mb-1" }, "$2.45M"),
+                            React.createElement('div', { className: "text-[10px] text-amber-500 uppercase tracking-widest" }, "Target GMV")
+                        ),
+                        React.createElement('div', null,
+                            React.createElement('div', { className: "text-2xl text-white font-serif mb-1" }, "-40%"),
+                            React.createElement('div', { className: "text-[10px] text-amber-500 uppercase tracking-widest" }, "CAC Reduction")
+                        ),
+                        React.createElement('div', null,
+                            React.createElement('div', { className: "text-2xl text-white font-serif mb-1" }, "7yrs+"),
+                            React.createElement('div', { className: "text-[10px] text-amber-500 uppercase tracking-widest" }, "Customer Lifecycle")
+                        ),
+                        React.createElement('div', null,
+                            React.createElement('div', { className: "text-2xl text-white font-serif mb-1" }, "3x"),
+                            React.createElement('div', { className: "text-[10px] text-amber-500 uppercase tracking-widest" }, "LTV Expansion")
+                        )
+                    )
+                )
+            )
+        );
+
+        // 2. The Fragmentation Error (Problem)
+        const FragmentationError = () => (
+            React.createElement('section', { className: "py-24 px-6 md:px-12 max-w-7xl mx-auto" },
+                React.createElement(MemoHeader, { title: "The Fragmentation Error", subtitle: "Why the Market is Broken" }),
+                React.createElement('div', { className: "grid grid-cols-1 md:grid-cols-2 gap-12" },
+                    React.createElement('div', { className: "p-8 border border-red-900/30 bg-red-950/5 rounded-sm relative" },
+                        React.createElement('div', { className: "absolute top-4 right-4 text-red-700/50" }, React.createElement(XCircle, { size: 24 })),
+                        React.createElement('h3', { className: "text-red-500 font-bold uppercase tracking-widest text-sm mb-6" }, "Current State: Disconnected"),
+                        React.createElement('div', { className: "space-y-6" },
+                            React.createElement('div', { className: "flex gap-4 opacity-50" },
+                                React.createElement('div', { className: "w-12 h-12 bg-neutral-900 border border-neutral-800 flex items-center justify-center text-neutral-500" }, React.createElement(Zap, { size: 20 })),
+                                React.createElement('div', null,
+                                    React.createElement('h4', { className: "text-neutral-300 font-serif" }, "Opaque Lending"),
+                                    React.createElement('p', { className: "text-xs text-neutral-500" }, "Banks view renovation as unsecured personal loans (High Risk).")
+                                )
+                            ),
+                            React.createElement('div', { className: "w-px h-8 bg-neutral-800 ml-6" }),
+                            React.createElement('div', { className: "flex gap-4 opacity-50" },
+                                React.createElement('div', { className: "w-12 h-12 bg-neutral-900 border border-neutral-800 flex items-center justify-center text-neutral-500" }, React.createElement(Layers, { size: 20 })),
+                                React.createElement('div', null,
+                                    React.createElement('h4', { className: "text-neutral-300 font-serif" }, "Zero After-Care"),
+                                    React.createElement('p', { className: "text-xs text-neutral-500" }, "Relationship ends when the build is done. No maintenance data.")
+                                )
+                            ),
+                            React.createElement('div', { className: "w-px h-8 bg-neutral-800 ml-6" }),
+                            React.createElement('div', { className: "flex gap-4 opacity-50" },
+                                React.createElement('div', { className: "w-12 h-12 bg-neutral-900 border border-neutral-800 flex items-center justify-center text-neutral-500" }, React.createElement(BarChart3, { size: 20 })),
+                                React.createElement('div', null,
+                                    React.createElement('h4', { className: "text-neutral-300 font-serif" }, "Asset Decay"),
+                                    React.createElement('p', { className: "text-xs text-neutral-500" }, "Home value depreciates due to lack of verified upkeep records.")
+                                )
+                            )
+                        )
+                    ),
+                    React.createElement('div', { className: "p-8 border border-amber-500/30 bg-amber-950/10 rounded-sm relative" },
+                        React.createElement('div', { className: "absolute top-4 right-4 text-amber-500" }, React.createElement(CheckCircle2, { size: 24 })),
+                        React.createElement('h3', { className: "text-amber-500 font-bold uppercase tracking-widest text-sm mb-6" }, "HomeGenie: Unified Core"),
+                        React.createElement('div', { className: "h-full flex flex-col justify-center" },
+                            React.createElement('div', { className: "p-6 bg-neutral-900 border border-amber-500/20 shadow-2xl shadow-amber-900/20 text-center" },
+                                React.createElement(Bot, { size: 32, className: "text-amber-500 mx-auto mb-4" }),
+                                React.createElement('h4', { className: "text-white font-serif text-xl mb-2" }, "The Living OS"),
+                                React.createElement('p', { className: "text-xs text-neutral-400 leading-relaxed" }, "We don't just finance the build; we install the \"Operating System\" for the home's future—managing credit, maintenance, and insurance.")
+                            ),
+                            React.createElement('div', { className: "flex justify-between mt-8 text-center px-4" },
+                                React.createElement('div', null,
+                                    React.createElement('div', { className: "text-white font-bold" }, "100%"),
+                                    React.createElement('div', { className: "text-[10px] text-neutral-500 uppercase" }, "Visibility")
+                                ),
+                                React.createElement('div', null,
+                                    React.createElement('div', { className: "text-white font-bold" }, "Lifetime"),
+                                    React.createElement('div', { className: "text-[10px] text-neutral-500 uppercase" }, "Engagement")
+                                ),
+                                React.createElement('div', null,
+                                    React.createElement('div', { className: "text-white font-bold" }, "A+"),
+                                    React.createElement('div', { className: "text-[10px] text-neutral-500 uppercase" }, "Asset Grade")
+                                )
+                            )
+                        )
+                    )
+                )
+            )
+        );
+
+        // 3. The HomeGenie Loop
+        const TheHomeGenieLoop = () => {
+            const [activeStage, setActiveStage] = useState(0);
+            
+            const stages = [
+                { title: "01 CREDIT", desc: "HomeGenie Credit Engine capitalizes the project." },
+                { title: "02 UPGRADE", desc: "Renovation installs 'Smart Ready' infrastructure." },
+                { title: "03 CONNECT", desc: "Home is onboarded to the Living Hub App." },
+                { title: "04 MANAGE", desc: "Predictive maintenance & warranty tracking." },
+            ];
+
+            useEffect(() => {
+                const interval = setInterval(() => {
+                    setActiveStage(prev => (prev + 1) % 4);
+                }, 2000);
+                return () => clearInterval(interval);
+            }, []);
+
+            return React.createElement('section', { className: "py-24 px-6 md:px-12 bg-neutral-900/20 border-y border-amber-500/10 overflow-hidden" },
+                React.createElement('div', { className: "max-w-7xl mx-auto flex flex-col md:flex-row items-center gap-16" },
+                    React.createElement('div', { className: "flex-1" },
+                        React.createElement(MemoHeader, { title: "The HomeGenie Loop", subtitle: "From Finance to Living" }),
+                        React.createElement('p', { className: "text-neutral-400 font-light mb-8" },
+                            "Renovation is just the customer acquisition channel. The goal is to install the \"Living Hub\" that manages the asset for the next 10 years."
+                        ),
+                        React.createElement('div', { className: "grid grid-cols-1 gap-4" },
+                            stages.map((stage, idx) => (
+                                React.createElement('div', { 
+                                    key: idx,
+                                    className: `p-4 border-l-2 transition-all duration-500 ${activeStage === idx ? 'border-amber-500 bg-amber-950/10 pl-6' : 'border-neutral-800 pl-4 opacity-40'}`
+                                },
+                                    React.createElement('h4', { className: `text-sm font-bold uppercase tracking-widest ${activeStage === idx ? 'text-white' : 'text-neutral-500'}` }, stage.title),
+                                    React.createElement('p', { className: "text-xs text-neutral-400 mt-1" }, stage.desc)
+                                )
+                            ))
+                        )
+                    ),
+                    React.createElement('div', { className: "flex-1 flex justify-center relative" },
+                        React.createElement('div', { className: "w-[400px] h-[400px] rounded-full border border-neutral-800 relative flex items-center justify-center" },
+                            React.createElement('div', { 
+                                className: "absolute w-full h-full rounded-full border-2 border-transparent border-t-amber-500 transition-all duration-500",
+                                style: { transform: `rotate(${activeStage * 90}deg)` }
+                            }),
+                            React.createElement('div', { className: "w-32 h-32 bg-black border border-amber-500/50 rounded-full flex flex-col items-center justify-center shadow-[0_0_30px_rgba(245,158,11,0.2)] z-10 relative" },
+                                React.createElement('div', { className: "text-amber-500 font-serif text-2xl animate-pulse" }, "HUB"),
+                                React.createElement('div', { className: "text-[8px] text-neutral-500 uppercase tracking-widest mt-1" }, "LIVING OS")
+                            ),
+                            stages.map((_, idx) => (
+                                React.createElement('div', { 
+                                    key: idx,
+                                    className: `absolute w-12 h-12 rounded-full border bg-black flex items-center justify-center text-[10px] font-bold transition-all duration-500 ${activeStage === idx ? 'border-amber-500 text-amber-500 scale-110 shadow-lg shadow-amber-500/20' : 'border-neutral-800 text-neutral-600'}`,
+                                    style: {
+                                        top: idx === 0 ? '0' : idx === 1 ? '50%' : idx === 2 ? '100%' : '50%',
+                                        left: idx === 0 ? '50%' : idx === 1 ? '100%' : idx === 2 ? '50%' : '0%',
+                                        transform: 'translate(-50%, -50%)'
+                                    }
+                                }, `0${idx + 1}`)
+                            )),
+                            React.createElement('svg', { className: "absolute inset-0 w-full h-full pointer-events-none opacity-20" },
+                                React.createElement('line', { x1: "50%", y1: "15%", x2: "50%", y2: "85%", stroke: "white", strokeDasharray: "4 4" }),
+                                React.createElement('line', { x1: "15%", y1: "50%", x2: "85%", y2: "50%", stroke: "white", strokeDasharray: "4 4" })
+                            )
+                        )
+                    )
+                )
+            );
+        };
+
+        // 3.5 Bank Integration Engine
+        const HomeIcon = ({ size, className }) => (
+            React.createElement("svg", { xmlns: "http://www.w3.org/2000/svg", width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round", className: className },
+                React.createElement("path", { d: "m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" }),
+                React.createElement("polyline", { points: "9 22 9 12 15 12 15 22" })
+            )
+        );
+
+        const BankIntegration = () => (
+            React.createElement('section', { className: "py-24 px-6 md:px-12 bg-neutral-900 border-y border-neutral-800 overflow-hidden" },
+                React.createElement('div', { className: "max-w-7xl mx-auto" },
+                    React.createElement(MemoHeader, { title: "Integration", subtitle: "The Financial Bridge" }),
+                    React.createElement('div', { className: "relative p-12 bg-neutral-950 rounded-[32px] border border-white/10 shadow-2xl overflow-hidden" },
+                        React.createElement('div', { className: "absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.02)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.02)_1px,transparent_1px)] bg-[size:40px_40px] pointer-events-none" }),
+                        React.createElement('div', { className: "relative z-10 flex flex-col lg:flex-row items-center justify-between gap-8" },
+                            React.createElement('div', { className: "flex flex-col items-center gap-4 text-center group" },
+                                React.createElement('div', { className: "w-24 h-24 bg-neutral-900 rounded-3xl border border-white/10 flex items-center justify-center shadow-lg group-hover:border-amber-500/20 transition-all" },
+                                    React.createElement(Landmark, { size: 32, className: "text-neutral-400 group-hover:text-white transition-colors" })
+                                ),
+                                React.createElement('div', null,
+                                    React.createElement('h4', { className: "text-white font-medium text-lg" }, "Capital Core"),
+                                    React.createElement('p', { className: "text-sm text-neutral-500 font-mono mt-1" }, "Bank Balance Sheet")
+                                )
+                            ),
+                            React.createElement('div', { className: "h-[1px] w-full lg:w-32 bg-gradient-to-r from-transparent via-neutral-700 to-transparent relative" },
+                                React.createElement('div', { className: "absolute top-1/2 left-0 w-2 h-2 bg-amber-500 rounded-full -translate-y-1/2 animate-[shimmer_2s_infinite]" })
+                            ),
+                            React.createElement('div', { className: "relative" },
+                                React.createElement('div', { className: "absolute inset-0 bg-amber-500/20 blur-3xl rounded-full" }),
+                                React.createElement('div', { className: "w-48 h-48 bg-black/80 backdrop-blur-xl rounded-[40px] border border-amber-500/30 flex flex-col items-center justify-center text-center shadow-2xl relative z-10" },
+                                    React.createElement(Cpu, { size: 40, className: "text-amber-500 mb-3" }),
+                                    React.createElement('h3', { className: "text-white font-serif text-xl tracking-tight" }, "HomeGenie"),
+                                    React.createElement('div', { className: "text-[10px] font-bold uppercase tracking-widest text-amber-500 mt-2 bg-amber-950/30 px-3 py-1 rounded-full border border-amber-500/20" }, "Credit Engine")
+                                )
+                            ),
+                            React.createElement('div', { className: "h-[1px] w-full lg:w-32 bg-gradient-to-r from-transparent via-neutral-700 to-transparent relative" },
+                                React.createElement('div', { className: "absolute top-1/2 right-0 w-2 h-2 bg-green-500 rounded-full -translate-y-1/2 animate-[shimmer_reverse_2s_infinite]" })
+                            ),
+                            React.createElement('div', { className: "flex flex-col items-center gap-4 text-center group" },
+                                React.createElement('div', { className: "w-24 h-24 bg-neutral-900 rounded-3xl border border-white/10 flex items-center justify-center shadow-lg group-hover:border-green-500/20 transition-all" },
+                                    React.createElement(HomeIcon, { size: 32, className: "text-neutral-400 group-hover:text-white transition-colors" })
+                                ),
+                                React.createElement('div', null,
+                                    React.createElement('h4', { className: "text-white font-medium text-lg" }, "Verified Asset"),
+                                    React.createElement('p', { className: "text-sm text-neutral-500 font-mono mt-1" }, "Renovated Property")
+                                )
+                            )
+                        ),
+                        React.createElement('div', { className: "mt-12 pt-8 border-t border-white/5 text-center flex justify-center gap-8 text-xs font-mono text-neutral-500" },
+                            React.createElement('span', { className: "flex items-center gap-2" }, React.createElement('div', { className: "w-1.5 h-1.5 bg-amber-500 rounded-full" }), " API HANDSHAKE"),
+                            React.createElement('span', { className: "flex items-center gap-2" }, React.createElement('div', { className: "w-1.5 h-1.5 bg-green-500 rounded-full" }), " ESCROW RELEASE")
+                        )
+                    )
+                )
+            )
+        );
+
+        // 4. Revenue Stack (Monolith Style)
+        const RevenueStack = () => (
+            React.createElement('section', { className: "py-24 px-6 md:px-12 bg-neutral-900/20 border-t border-neutral-800" },
+                React.createElement('div', { className: "max-w-7xl mx-auto" },
+                    React.createElement(MemoHeader, { title: "Monetization", subtitle: "Solid Revenue Growth" }),
+                    React.createElement('div', { className: "flex flex-col gap-2 max-w-2xl mx-auto mt-12" },
+                        React.createElement('div', { className: "w-[60%] mx-auto bg-neutral-800/80 backdrop-blur-sm border border-white/10 rounded-xl p-6 text-center transform translate-y-4 hover:-translate-y-1 transition-all duration-500 shadow-xl z-30 relative group" },
+                            React.createElement('div', { className: "absolute -top-3 left-1/2 -translate-x-1/2 bg-neutral-950 border border-neutral-700 text-[9px] font-bold uppercase tracking-widest px-2 py-1 rounded text-neutral-400" }, "Horizon 3"),
+                            React.createElement('h4', { className: "text-white font-serif text-lg mb-1 group-hover:text-green-400 transition-colors" }, "InsurTech Data"),
+                            React.createElement('div', { className: "text-2xl font-mono text-neutral-300" }, "20% Comm."),
+                            React.createElement('p', { className: "text-[10px] text-neutral-500 mt-2" }, "Risk Intelligence & Policy Brokering")
+                        ),
+                        React.createElement('div', { className: "w-[80%] mx-auto bg-neutral-900/90 backdrop-blur-sm border border-white/10 rounded-xl p-8 text-center transform translate-y-2 hover:-translate-y-1 transition-all duration-500 shadow-xl z-20 relative group" },
+                            React.createElement('div', { className: "absolute -top-3 left-1/2 -translate-x-1/2 bg-neutral-950 border border-neutral-700 text-[9px] font-bold uppercase tracking-widest px-2 py-1 rounded text-neutral-400" }, "Horizon 2"),
+                            React.createElement('h4', { className: "text-white font-serif text-2xl mb-1 group-hover:text-blue-400 transition-colors" }, "Living Hub SaaS"),
+                            React.createElement('div', { className: "text-3xl font-mono text-white" }, "$15/mo"),
+                            React.createElement('p', { className: "text-xs text-neutral-500 mt-2" }, "Recurring Subscription & Maintenance")
+                        ),
+                        React.createElement('div', { className: "w-full bg-black border border-amber-500/40 rounded-xl p-10 text-center hover:border-amber-500 transition-colors duration-500 shadow-2xl shadow-amber-900/10 z-10 relative" },
+                            React.createElement('div', { className: "absolute -top-3 left-1/2 -translate-x-1/2 bg-amber-950 border border-amber-500/50 text-[9px] font-bold uppercase tracking-widest px-2 py-1 rounded text-amber-500" }, "Foundation"),
+                            React.createElement('h4', { className: "text-white font-serif text-3xl mb-2 flex items-center justify-center gap-3" },
+                                React.createElement(Banknote, { className: "text-amber-500" }),
+                                "Credit Engine"
+                            ),
+                            React.createElement('div', { className: "text-4xl font-mono text-amber-500 font-bold" }, "15% Yield"),
+                            React.createElement('p', { className: "text-sm text-neutral-400 mt-3 max-w-lg mx-auto" }, "Origination Fees + Net Interest Margin (NIM). The bedrock of our cash flow.")
+                        )
+                    ),
+                    React.createElement('p', { className: "text-center text-xs text-neutral-500 font-mono mt-12 tracking-widest" }, "REVENUE COMPOUNDING ARCHITECTURE // v1.0")
+                )
+            )
+        );
+
+        // 4.2 Go-To-Market
+        const GoToMarket = () => (
+            React.createElement('section', { className: "py-24 px-6 md:px-12 max-w-7xl mx-auto border-t border-neutral-800" },
+                React.createElement(MemoHeader, { title: "Distribution", subtitle: "Go-To-Market Strategy" }),
+                React.createElement('div', { className: "grid grid-cols-1 md:grid-cols-3 gap-8" },
+                    React.createElement('div', { className: "group relative" },
+                        React.createElement('div', { className: "absolute inset-0 bg-amber-500/5 blur-xl opacity-0 group-hover:opacity-100 transition-opacity duration-700" }),
+                        React.createElement('div', { className: "relative border border-neutral-800 bg-neutral-950 p-6 h-full hover:border-amber-500/30 transition-colors" },
+                            React.createElement('div', { className: "w-12 h-12 bg-neutral-900 border border-neutral-800 flex items-center justify-center mb-6 text-amber-500" }, React.createElement(Building2, { size: 24 })),
+                            React.createElement('h3', { className: "text-white font-serif text-xl mb-2" }, "Bank Recycling"),
+                            React.createElement('div', { className: "text-[10px] font-bold uppercase tracking-widest text-neutral-500 mb-4" }, "The Anchor Channel"),
+                            React.createElement('p', { className: "text-sm text-neutral-400 leading-relaxed mb-6" }, "Banks reject ~40% of renovation loan applications due to \"unsecured\" risk. We partner with banks to route these rejected leads to HomeGenie."),
+                            React.createElement('div', { className: "flex items-center gap-2 text-[10px] font-mono text-amber-500" },
+                                React.createElement('span', { className: "w-2 h-2 bg-amber-500 rounded-full animate-pulse" }), "ZERO CAC ACQUISITION"
+                            )
+                        )
+                    ),
+                    React.createElement('div', { className: "group relative" },
+                        React.createElement('div', { className: "absolute inset-0 bg-amber-500/5 blur-xl opacity-0 group-hover:opacity-100 transition-opacity duration-700" }),
+                        React.createElement('div', { className: "relative border border-neutral-800 bg-neutral-950 p-6 h-full hover:border-amber-500/30 transition-colors" },
+                            React.createElement('div', { className: "w-12 h-12 bg-neutral-900 border border-neutral-800 flex items-center justify-center mb-6 text-amber-500" }, React.createElement(Users, { size: 24 })),
+                            React.createElement('h3', { className: "text-white font-serif text-xl mb-2" }, "Contractor SaaS"),
+                            React.createElement('div', { className: "text-[10px] font-bold uppercase tracking-widest text-neutral-500 mb-4" }, "The Viral Loop"),
+                            React.createElement('p', { className: "text-sm text-neutral-400 leading-relaxed mb-6" }, "We provide free project management tools to SME contractors. They bring their homeowners to the platform to secure faster, guaranteed payments."),
+                            React.createElement('div', { className: "flex items-center gap-2 text-[10px] font-mono text-amber-500" },
+                                React.createElement('span', { className: "w-2 h-2 bg-amber-500 rounded-full animate-pulse" }), "NETWORK EFFECT"
+                            )
+                        )
+                    ),
+                    React.createElement('div', { className: "group relative" },
+                        React.createElement('div', { className: "absolute inset-0 bg-amber-500/5 blur-xl opacity-0 group-hover:opacity-100 transition-opacity duration-700" }),
+                        React.createElement('div', { className: "relative border border-neutral-800 bg-neutral-950 p-6 h-full hover:border-amber-500/30 transition-colors" },
+                            React.createElement('div', { className: "w-12 h-12 bg-neutral-900 border border-neutral-800 flex items-center justify-center mb-6 text-amber-500" }, React.createElement(Store, { size: 24 })),
+                            React.createElement('h3', { className: "text-white font-serif text-xl mb-2" }, "Retail POS"),
+                            React.createElement('div', { className: "text-[10px] font-bold uppercase tracking-widest text-neutral-500 mb-4" }, "Point of Sale"),
+                            React.createElement('p', { className: "text-sm text-neutral-400 leading-relaxed mb-6" }, "Integration with home improvement retailers. Customers buying >$500 of materials are offered instant \"Project Financing\" at checkout."),
+                            React.createElement('div', { className: "flex items-center gap-2 text-[10px] font-mono text-amber-500" },
+                                React.createElement('span', { className: "w-2 h-2 bg-amber-500 rounded-full animate-pulse" }), "HIGH INTENT TRAFFIC"
+                            )
+                        )
+                    )
+                )
+            )
+        );
+
+        // 4.5 Financial Trajectory
+        const FinancialTrajectory = () => {
+            const thesisPoints = [
+                {
+                    year: "2026", phase: "PHASE I: VALIDATION", title: "Embedded Finance",
+                    desc: "Proving the model with initial bank partners. Manual underwriting support via HomeGenie dashboard.",
+                    metrics: { label: "Target GMV", value: "$2.45M" }, upside: "30% Margin", status: "active"
+                },
+                {
+                    year: "2027", phase: "PHASE II: INTEGRATION", title: "Automated Credit Engine",
+                    desc: "Deep API integration with Bank Loan Origination Systems. AI-driven risk scoring.",
+                    metrics: { label: "Target GMV", value: "$6.1M" }, upside: "+$250K EBITDA", status: "projection"
+                },
+                {
+                    year: "2028", phase: "PHASE III: SCALE", title: "Data Monetization",
+                    desc: "Licensing the Risk Engine as SaaS to regional banks and insurers.",
+                    metrics: { label: "Target GMV", value: "$9.2M" }, upside: "+$750K EBITDA", status: "projection"
+                }
+            ];
+
+            return React.createElement('section', { className: "py-24 px-6 md:px-12 max-w-7xl mx-auto border-t border-neutral-800" },
+                React.createElement(MemoHeader, { title: "Trajectory", subtitle: "Financial & Bank Roadmap" }),
+                React.createElement('div', { className: "grid grid-cols-1 md:grid-cols-3 gap-8" },
+                    thesisPoints.map((item, idx) => (
+                        React.createElement(PremiumCard, { key: idx, className: "flex flex-col h-full hover:-translate-y-1 transition-transform duration-500" },
+                            React.createElement('div', { className: "flex justify-between items-center mb-6 border-b border-amber-500/10 pb-4" },
+                                React.createElement('span', { className: `text-sm font-bold tracking-widest uppercase ${item.status === 'active' ? 'text-amber-400' : 'text-neutral-500'}` }, item.phase),
+                                React.createElement('span', { className: "text-neutral-600 font-serif italic" }, item.year)
+                            ),
+                            React.createElement('h3', { className: "text-xl text-white font-serif mb-3" }, item.title),
+                            React.createElement('p', { className: "text-neutral-400 text-sm leading-relaxed mb-8 flex-grow" }, item.desc),
+                            React.createElement('div', { className: "bg-neutral-950/50 p-4 border border-white/5 rounded-sm" },
+                                React.createElement('div', { className: "flex justify-between items-end mb-2" },
+                                    React.createElement('span', { className: "text-xs text-neutral-500 uppercase font-bold" }, item.metrics.label),
+                                    React.createElement('span', { className: "text-lg text-white font-mono" }, item.metrics.value)
+                                ),
+                                React.createElement('div', { className: "w-full h-1 bg-neutral-800 rounded-full overflow-hidden" },
+                                    React.createElement('div', { className: `h-full bg-amber-500 rounded-full ${idx === 0 ? 'w-1/4' : idx === 1 ? 'w-1/2' : 'w-full'}` })
+                                ),
+                                React.createElement('div', { className: "mt-2 text-right" },
+                                    React.createElement('span', { className: "text-xs text-amber-500 font-mono" }, item.upside)
+                                )
+                            )
+                        )
+                    ))
+                )
+            );
+        };
+
+        // Compounding Growth Chart
+        const CompoundingGrowthChart = () => {
+            const data = [
+                { year: '2026', revenue: 2.45, label: 'Validation' },
+                { year: '2027', revenue: 8.5, label: 'Expansion' },
+                { year: '2028', revenue: 24.2, label: 'Scale' },
+                { year: '2029', revenue: 65.0, label: 'Dominance' },
+            ];
+            const maxRev = 70;
+
+            return React.createElement('section', { className: "py-24 px-6 md:px-12 bg-neutral-900/50 border-t border-neutral-800" },
+                React.createElement('div', { className: "max-w-7xl mx-auto" },
+                    React.createElement(MemoHeader, { title: "Projections", subtitle: "Compounding Revenue Velocity" }),
+                    React.createElement('div', { className: "mt-12 relative h-[400px] flex items-end justify-center gap-8 md:gap-16 border-b border-neutral-800 pb-2" },
+                        React.createElement('div', { className: "absolute inset-0 w-full h-full pointer-events-none flex flex-col justify-between" },
+                            [...Array(5)].map((_, i) => React.createElement('div', { key: i, className: "w-full h-[1px] bg-neutral-800/50 border-t border-dashed border-neutral-800" }))
+                        ),
+                        data.map((item, idx) => {
+                            const heightPerc = (item.revenue / maxRev) * 100;
+                            return React.createElement('div', { key: idx, className: "flex flex-col items-center justify-end h-full group w-full max-w-[120px] relative z-10" },
+                                React.createElement('div', { className: "mb-4 opacity-0 group-hover:opacity-100 transition-opacity transform translate-y-2 group-hover:translate-y-0 duration-500 absolute -top-12 text-center" },
+                                    React.createElement('div', { className: "text-2xl font-serif text-white" }, `$${item.revenue}M`),
+                                    React.createElement('div', { className: "text-[10px] text-amber-500 uppercase font-bold tracking-widest" }, "GMV")
+                                ),
+                                React.createElement('div', { 
+                                    className: "w-full bg-gradient-to-t from-amber-900/20 via-neutral-800 to-neutral-700 border-x border-t border-white/10 rounded-t-sm relative overflow-hidden transition-all duration-1000 ease-out group-hover:from-amber-600/20 group-hover:to-amber-500/80 group-hover:border-amber-500/50",
+                                    style: { height: `${heightPerc}%` }
+                                },
+                                    React.createElement('div', { className: "absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')] opacity-20 mix-blend-overlay" }),
+                                    React.createElement('div', { className: "absolute top-0 left-0 w-full h-full bg-gradient-to-t from-transparent to-white/10 opacity-0 group-hover:opacity-100 transition-opacity duration-700" })
+                                ),
+                                React.createElement('div', { className: "mt-4 text-center" },
+                                    React.createElement('div', { className: "text-sm font-mono text-neutral-400 group-hover:text-white transition-colors" }, item.year),
+                                    React.createElement('div', { className: "text-[10px] uppercase tracking-widest text-neutral-600 mt-1 group-hover:text-amber-500/80 transition-colors" }, item.label)
+                                )
+                            );
+                        })
+                    ),
+                    React.createElement('div', { className: "flex justify-between items-center mt-8 text-neutral-500 font-mono text-xs" },
+                        React.createElement('div', { className: "flex items-center gap-2" },
+                            React.createElement(TrendingUp, { size: 14, className: "text-amber-500" }), " CAGR: 128% (Year 1-4)"
+                        ),
+                        React.createElement('div', null, "*Conservative Base Case Projection")
+                    )
+                )
+            );
+        };
+
+        // 5. Strategic Deployment
+        const StrategicDeployment = () => (
+            React.createElement('section', { className: "py-24 px-6 md:px-12 bg-neutral-900 border-t border-neutral-800" },
+                React.createElement('div', { className: "max-w-7xl mx-auto" },
+                    React.createElement(MemoHeader, { title: "Use of Funds", subtitle: "Strategic Deployment" }),
+                    React.createElement('div', { className: "flex flex-col md:flex-row gap-12 items-center" },
+                        React.createElement('div', { className: "w-full md:w-1/3 text-center md:text-left" },
+                            React.createElement('div', { className: "text-[10px] text-neutral-500 font-bold uppercase tracking-widest mb-2" }, "Total Round"),
+                            React.createElement('div', { className: "text-6xl md:text-7xl text-white font-serif tracking-tight mb-4" }, "$1.5M"),
+                            React.createElement('p', { className: "text-neutral-400 text-sm" }, "Runway to Series A (18 Months). Validating the \"Asset Class\" to unlock institutional debt facilities.")
+                        ),
+                        React.createElement('div', { className: "w-full md:w-2/3 space-y-4" },
+                            React.createElement('div', { className: "flex items-center gap-6 p-4 border-b border-neutral-800 group hover:bg-neutral-800/50 transition-colors" },
+                                React.createElement('div', { className: "text-xl font-bold text-amber-500 w-16" }, "45%"),
+                                React.createElement('div', { className: "flex-1" },
+                                    React.createElement('h4', { className: "text-white font-serif text-lg" }, "R&D: HomeGenie AI"),
+                                    React.createElement('p', { className: "text-xs text-neutral-500" }, "Developing the Credit Engine algorithms & Bank API connectors (Phase II Prep).")
+                                ),
+                                React.createElement('div', { className: "text-right text-white font-mono opacity-50 group-hover:opacity-100" }, "$675k")
+                            ),
+                            React.createElement('div', { className: "flex items-center gap-6 p-4 border-b border-neutral-800 group hover:bg-neutral-800/50 transition-colors" },
+                                React.createElement('div', { className: "text-xl font-bold text-amber-500 w-16" }, "30%"),
+                                React.createElement('div', { className: "flex-1" },
+                                    React.createElement('h4', { className: "text-white font-serif text-lg" }, "Distribution Engines"),
+                                    React.createElement('p', { className: "text-xs text-neutral-500" }, "Scaling \"Bank Recycling\" partnerships & Contractor SaaS adoption costs.")
+                                ),
+                                React.createElement('div', { className: "text-right text-white font-mono opacity-50 group-hover:opacity-100" }, "$450k")
+                            ),
+                            React.createElement('div', { className: "flex items-center gap-6 p-4 border-b border-neutral-800 group hover:bg-neutral-800/50 transition-colors" },
+                                React.createElement('div', { className: "text-xl font-bold text-amber-500 w-16" }, "25%"),
+                                React.createElement('div', { className: "flex-1" },
+                                    React.createElement('h4', { className: "text-white font-serif text-lg" }, "Pilot Liquidity"),
+                                    React.createElement('p', { className: "text-xs text-neutral-500" }, "First-loss capital to prove \"Asset Grade A+\" performance before bank financing.")
+                                ),
+                                React.createElement('div', { className: "text-right text-white font-mono opacity-50 group-hover:opacity-100" }, "$375k")
+                            )
+                        )
+                    )
+                )
+            )
+        );
+
+        // 6. Vision
+        const Vision = () => (
+            React.createElement('section', { className: "py-32 px-6 md:px-12 bg-black relative overflow-hidden flex items-center justify-center border-t border-neutral-900" },
+                React.createElement('div', { className: "absolute inset-0 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-amber-900/10 via-black to-black pointer-events-none" }),
+                React.createElement('div', { className: "max-w-5xl mx-auto text-center relative z-10" },
+                    React.createElement('div', { className: "inline-flex items-center gap-2 mb-8 px-4 py-1 rounded-full border border-amber-500/30 bg-amber-950/20 text-amber-500 text-[10px] font-bold uppercase tracking-widest" },
+                        React.createElement(Globe, { size: 12 }), "The North Star"
+                    ),
+                    React.createElement('h2', { className: "text-5xl md:text-7xl font-serif text-white mb-8 leading-tight" },
+                        "The Digital Trust Layer for ", React.createElement('br'),
+                        React.createElement('span', { className: "text-transparent bg-clip-text bg-gradient-to-br from-amber-200 to-amber-600" }, "Residential Capital.")
+                    ),
+                    React.createElement('div', { className: "grid grid-cols-1 md:grid-cols-3 gap-12 text-left mb-16 mt-16" },
+                        React.createElement('div', { className: "border-l border-amber-500/30 pl-6 group hover:border-amber-500 transition-colors" },
+                            React.createElement('div', { className: "text-[10px] font-bold uppercase text-neutral-500 tracking-widest mb-2 group-hover:text-amber-500" }, "Horizon 1"),
+                            React.createElement('h4', { className: "text-white font-serif text-2xl mb-3" }, "The Originator"),
+                            React.createElement('p', { className: "text-sm text-neutral-400 leading-relaxed" }, "Today, we are the Credit Engine. We solve the immediate pain of renovation financing ($300B gap) by verifying project data for banks.")
+                        ),
+                        React.createElement('div', { className: "border-l border-amber-500/30 pl-6 group hover:border-amber-500 transition-colors" },
+                            React.createElement('div', { className: "text-[10px] font-bold uppercase text-neutral-500 tracking-widest mb-2 group-hover:text-amber-500" }, "Horizon 2"),
+                            React.createElement('h4', { className: "text-white font-serif text-2xl mb-3" }, "The Operator"),
+                            React.createElement('p', { className: "text-sm text-neutral-400 leading-relaxed" }, "Tomorrow, we are the Living Hub. We become the OS that manages the home's maintenance, warranty, and insurance for 7+ years.")
+                        ),
+                        React.createElement('div', { className: "border-l border-amber-500/30 pl-6 group hover:border-amber-500 transition-colors" },
+                            React.createElement('div', { className: "text-[10px] font-bold uppercase text-neutral-500 tracking-widest mb-2 group-hover:text-amber-500" }, "Horizon 3"),
+                            React.createElement('h4', { className: "text-white font-serif text-2xl mb-3" }, "The Standard"),
+                            React.createElement('p', { className: "text-sm text-neutral-400 leading-relaxed" }, "Ultimately, we are the Asset Standard. Every home needs a \"HomeGenie Score\" to unlock liquidity, refinancing, or resale value.")
+                        )
+                    ),
+                    React.createElement('div', { className: "mt-16 mb-12" },
+                        React.createElement('h3', { className: "text-3xl md:text-4xl font-serif text-white font-light" },
+                            "\"We are not just building a product. ", React.createElement('br'),
+                            React.createElement('span', { className: "text-amber-500" }, "We are building the asset class.\"")
+                        )
+                    ),
+                    React.createElement('div', { className: "flex flex-col md:flex-row gap-6 justify-center" },
+                        React.createElement('button', { className: "px-8 py-4 bg-amber-500 text-black font-bold uppercase tracking-widest hover:bg-white transition-colors" }, "Partner with Us")
+                    )
+                )
+            )
+        );
+
+        // Navigation
+        const Navigation = () => (
+            React.createElement('nav', { className: "fixed top-0 w-full z-50 border-b border-white/5 bg-black/90 backdrop-blur-md" },
+                React.createElement('div', { className: "max-w-7xl mx-auto px-6 h-20 flex items-center justify-between" },
+                    React.createElement('div', { className: "text-white font-serif tracking-tight text-xl flex items-center gap-3" },
+                        React.createElement('div', { className: "w-8 h-8 border border-amber-500 flex items-center justify-center rounded-sm" },
+                            React.createElement('span', { className: "text-amber-500 font-bold" }, "G")
+                        ),
+                        "HomeGenie"
+                    ),
+                    React.createElement('div', { className: "hidden md:flex items-center gap-8 text-[10px] font-bold tracking-widest uppercase text-neutral-500" },
+                        React.createElement('span', { className: "hover:text-amber-500 transition-colors cursor-pointer" }, "Blueprint"),
+                        React.createElement('span', { className: "hover:text-amber-500 transition-colors cursor-pointer" }, "The Loop"),
+                        React.createElement('span', { className: "hover:text-amber-500 transition-colors cursor-pointer" }, "Integration"),
+                        React.createElement('span', { className: "hover:text-amber-500 transition-colors cursor-pointer" }, "Revenue"),
+                        React.createElement('span', { className: "hover:text-amber-500 transition-colors cursor-pointer" }, "GTM"),
+                        React.createElement('span', { className: "hover:text-amber-500 transition-colors cursor-pointer" }, "Funds"),
+                        React.createElement('span', { className: "hover:text-amber-500 transition-colors cursor-pointer" }, "Vision")
+                    ),
+                    React.createElement('button', { className: "bg-amber-600 text-black px-6 py-3 text-[10px] font-bold uppercase tracking-widest hover:bg-white transition-colors" }, "Data Room Access")
+                )
+            )
+        );
+
+        // Footer
+        const Footer = () => (
+            React.createElement('footer', { className: "border-t border-neutral-900 py-12 px-6 bg-black" },
+                React.createElement('div', { className: "max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center text-xs text-neutral-500 font-mono" },
+                    React.createElement('div', { className: "flex items-center gap-2 mb-4 md:mb-0" },
+                        React.createElement('div', { className: "w-2 h-2 bg-amber-600 rounded-full" }),
+                        "SECHA HOME"
+                    ),
+                    React.createElement('div', { className: "flex gap-8" },
+                        React.createElement('span', { className: "hover:text-amber-500 cursor-pointer transition-colors" }, "CONFIDENTIAL"),
+                        React.createElement('span', { className: "hover:text-amber-500 cursor-pointer transition-colors" }, "DISCLAIMER"),
+                        React.createElement('span', { className: "hover:text-amber-500 cursor-pointer transition-colors" }, "CONTACT IR")
+                    )
+                )
+            )
+        );
+
+        // --- MAIN APP COMPONENT ---
+        const App = () => {
+            return React.createElement('div', { className: "min-h-screen bg-black text-neutral-200 selection:bg-amber-500/30 selection:text-amber-100 font-sans" },
+                React.createElement(GoldNeuralBackground),
+                React.createElement(Navigation),
+                React.createElement('main', { className: "relative z-0 pt-20" },
+                    React.createElement(BlueprintHeader),
+                    React.createElement(FragmentationError),
+                    React.createElement(TheHomeGenieLoop),
+                    React.createElement(BankIntegration),
+                    React.createElement(RevenueStack),
+                    React.createElement(GoToMarket),
+                    React.createElement(FinancialTrajectory),
+                    React.createElement(CompoundingGrowthChart),
+                    React.createElement(StrategicDeployment),
+                    React.createElement(Vision)
+                ),
+                React.createElement(Footer)
+            );
+        };
+
+        const root = createRoot(document.getElementById('root'));
+        root.render(React.createElement(App));
+    </script>
+</body>
+</html>
